@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 X-Nemo-Application-Type=silica-qt5
-Icon=harbour-radioinfo
-Exec=harbour-radioinfo
+Icon=harbour-felisradioinfo
+Exec=harbour-felisradioinfo
 Name=FelisRadioInfo
 
 [X-Sailjail]

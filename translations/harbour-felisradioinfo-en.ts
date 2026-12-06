@@ -11,6 +11,22 @@
 <context>
     <name>MainPage</name>
     <message>
+        <source>Channel width</source>
+        <translation>Channel width</translation>
+    </message>
+    <message>
+        <source>Spatial streams (NSS)</source>
+        <translation>Spatial streams (NSS)</translation>
+    </message>
+    <message>
+        <source>Wi-Fi standard</source>
+        <translation>Wi-Fi standard</translation>
+    </message>
+    <message>
+        <source>About</source>
+        <translation>About</translation>
+    </message>
+    <message>
         <source>Refreshing…</source>
         <translation>Refreshing…</translation>
     </message>
@@ -256,6 +272,53 @@
     <message>
         <source>Mobile IP: cannot start ip (%1)</source>
         <translation>Mobile IP: cannot start ip (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>AboutPage</name>
+    <message>
+        <source>About</source>
+        <translation>About</translation>
+    </message>
+    <message>
+        <source>Version %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
+        <source>A native Sailfish OS diagnostic application for displaying detailed information about mobile networks and Wi-Fi connections.</source>
+        <translation>A native Sailfish OS diagnostic application for displaying detailed information about mobile networks and Wi-Fi connections.</translation>
+    </message>
+    <message>
+        <source>Created by Michal with the assistance of Klára (AI).</source>
+        <translation>Created by Michal with the assistance of Klára (AI).</translation>
+    </message>
+    <message>
+        <source>Source code on GitHub</source>
+        <translation>Source code on GitHub</translation>
+    </message>
+    <message>
+        <source>More Felis applications</source>
+        <translation>More Felis applications</translation>
+    </message>
+    <message>
+        <source>Privacy and system access</source>
+        <translation>Privacy and system access</translation>
+    </message>
+    <message>
+        <source>All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Sailjail sandboxing is disabled because access to local network diagnostics requires system tools.</source>
+        <translation>All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Sailjail sandboxing is disabled because access to local network diagnostics requires system tools.</translation>
+    </message>
+    <message>
+        <source>License</source>
+        <translation>License</translation>
+    </message>
+    <message>
+        <source>This application is free software under the GNU General Public License, version 3 or any later version (GPL-3.0-or-later). It is provided without warranty.</source>
+        <translation>This application is free software under the GNU General Public License, version 3 or any later version (GPL-3.0-or-later). It is provided without warranty.</translation>
+    </message>
+    <message>
+        <source>GNU GPL v3</source>
+        <translation>GNU GPL v3</translation>
     </message>
 </context>
 </TS>

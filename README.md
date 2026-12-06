@@ -5,6 +5,8 @@ cellular and Wi-Fi connection details without telemetry, accounts or external
 network services.
 
 
+Current stable release: **1.0.0** (RPM **1.0.0-1**, aarch64).
+
 ## Dual-SIM
 
 FelisRadioInfo enumerates all oFono modems (`/ril_0`, `/ril_1`, ...), orders them by
@@ -87,11 +89,15 @@ added as standard Qt `.ts` catalogues in `translations/`.
 
 The main view is split into two always-accessible tabs: **Mobile network** and **Wi-Fi**.
 The tab switcher stays visible, so switching between radio and Wi-Fi diagnostics does not
-require scrolling back through the other section.
+require scrolling back through the other section. Swipe horizontally or tap the tabs
+to switch sections. Each section retains its own vertical scroll position.
+The pull-down menu contains Refresh and About.
 
-The visible application name is **FelisRadioInfo**. The package, executable and desktop
-file identifiers intentionally remain `harbour-radioinfo` to preserve upgrade compatibility
-with existing installations.
+The visible application name is **FelisRadioInfo**. Starting with 1.0.0, the
+package, executable and desktop file identifiers are `harbour-felisradioinfo`.
+The RPM declares `Provides` and `Obsoletes` for the previous `harbour-radioinfo`
+package to support migration through an RPM upgrade transaction. Close the
+running application before upgrading. The GitHub repository remains `RadioInfo`.
 
 ## Build
 
@@ -110,3 +116,7 @@ not send collected values anywhere.
 ## License
 
 GPL-3.0-or-later. See `LICENSE`.
+
+Created by Michal with the assistance of Klára (AI).
+
+More Felis applications: https://apps.feliscatus.cz

@@ -20,7 +20,7 @@ int main(int argc, char *argv[])
     const QString language = QLocale::system().name().section(QLatin1Char('_'), 0, 0).toLower();
     const QString translationDir = SailfishApp::pathTo("translations").toLocalFile();
     if (language != QStringLiteral("en") &&
-            translator.load(QStringLiteral("harbour-radioinfo-") + language,
+            translator.load(QStringLiteral("harbour-felisradioinfo-") + language,
                             translationDir)) {
         app->installTranslator(&translator);
     }
@@ -31,7 +31,7 @@ int main(int argc, char *argv[])
     view->rootContext()->setContextProperty("networkInfo", &networkInfo);
     view->rootContext()->setContextProperty("appVersion", app->applicationVersion());
 
-    view->setSource(SailfishApp::pathTo("qml/harbour-radioinfo.qml"));
+    view->setSource(SailfishApp::pathTo("qml/harbour-felisradioinfo.qml"));
     view->show();
 
     return app->exec();

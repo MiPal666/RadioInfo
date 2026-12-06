@@ -1,29 +1,22 @@
-TARGET = harbour-radioinfo
+TARGET = harbour-felisradioinfo
 
 QT += core qml quick dbus
-CONFIG += sailfishapp c++11
+CONFIG += sailfishapp_no_deploy_qml sailfishapp c++11
 
-SOURCES += \
-    src/main.cpp \
-    src/networkinfo.cpp
+SOURCES += src/main.cpp src/networkinfo.cpp
+HEADERS += src/networkinfo.h src/version.h
+!isEmpty(RADIOINFO_BUILD_VERSION): DEFINES += RADIOINFO_BUILD_VERSION=$$RADIOINFO_BUILD_VERSION
 
-HEADERS += \
-    src/networkinfo.h \
-    src/version.h
+qml_root.files = qml/harbour-felisradioinfo.qml
+qml_root.path = /usr/share/$${TARGET}/qml
+qml_pages.files = qml/pages/MainPage.qml qml/pages/AboutPage.qml
+qml_pages.path = /usr/share/$${TARGET}/qml/pages
+qml_cover.files = qml/cover/CoverPage.qml
+qml_cover.path = /usr/share/$${TARGET}/qml/cover
+qml_icon.files = icons/172x172/harbour-felisradioinfo.png
+qml_icon.path = /usr/share/$${TARGET}/qml
+INSTALLS += qml_root qml_pages qml_cover qml_icon
+SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172
 
-DISTFILES += \
-    qml/harbour-radioinfo.qml \
-    qml/pages/MainPage.qml \
-    qml/cover/CoverPage.qml \
-    rpm/harbour-radioinfo.spec \
-    harbour-radioinfo.desktop \
-    harbour-radioinfo.png \
-    README.md \
-    LICENSE \
-    translations/harbour-radioinfo-cs.ts
-
-CONFIG += sailfishapp_i18n
-
-TRANSLATIONS += \
-    translations/harbour-radioinfo-cs.ts
-
+TRANSLATIONS += translations/harbour-felisradioinfo-cs.ts
+DISTFILES += harbour-felisradioinfo.desktop rpm/harbour-felisradioinfo.spec README.md LICENSE CHANGELOG.md translations/harbour-felisradioinfo-en.ts

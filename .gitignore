@@ -11,5 +11,5 @@ qrc_*
 *.user
 *.user.*
 /documentation.list
-/harbour-radioinfo
-/translations/harbour-radioinfo.ts
+/harbour-felisradioinfo
+/translations/harbour-felisradioinfo.ts

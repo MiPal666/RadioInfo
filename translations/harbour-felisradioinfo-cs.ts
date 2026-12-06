@@ -11,6 +11,10 @@
 <context>
     <name>MainPage</name>
     <message>
+        <source>About</source>
+        <translation>O aplikaci</translation>
+    </message>
+    <message>
         <source>Version</source>
         <translation>Verze</translation>
     </message>
@@ -252,6 +256,53 @@
     <message>
         <source>ip -6 route: cannot start (%1)</source>
         <translation>ip -6 route: nelze spustit (%1)</translation>
+    </message>
+</context>
+<context>
+    <name>AboutPage</name>
+    <message>
+        <source>About</source>
+        <translation>O aplikaci</translation>
+    </message>
+    <message>
+        <source>Version %1</source>
+        <translation>Verze %1</translation>
+    </message>
+    <message>
+        <source>A native Sailfish OS diagnostic application for displaying detailed information about mobile networks and Wi-Fi connections.</source>
+        <translation>Nativní diagnostická aplikace pro Sailfish OS zobrazující podrobné informace o mobilních sítích a připojení Wi-Fi.</translation>
+    </message>
+    <message>
+        <source>Created by Michal with the assistance of Klára (AI).</source>
+        <translation>Vytvořil Michal s pomocí Kláry (AI)</translation>
+    </message>
+    <message>
+        <source>Source code on GitHub</source>
+        <translation>Zdrojový kód na GitHubu</translation>
+    </message>
+    <message>
+        <source>More Felis applications</source>
+        <translation>Další aplikace Felis</translation>
+    </message>
+    <message>
+        <source>Privacy and system access</source>
+        <translation>Soukromí a přístup k systému</translation>
+    </message>
+    <message>
+        <source>All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Sailjail sandboxing is disabled because access to local network diagnostics requires system tools.</source>
+        <translation>Veškeré diagnostické údaje se čtou místně. Aplikace nepoužívá telemetrii a nikam neodesílá získané hodnoty. Sandbox Sailjail je vypnutý, protože místní diagnostika sítě vyžaduje systémové nástroje.</translation>
+    </message>
+    <message>
+        <source>License</source>
+        <translation>Licence</translation>
+    </message>
+    <message>
+        <source>This application is free software under the GNU General Public License, version 3 or any later version (GPL-3.0-or-later). It is provided without warranty.</source>
+        <translation>Tato aplikace je svobodný software pod licencí GNU General Public License verze 3 nebo kterékoli novější (GPL-3.0-or-later). Je poskytována bez záruky.</translation>
+    </message>
+    <message>
+        <source>GNU GPL v3</source>
+        <translation>GNU GPL v3</translation>
     </message>
 </context>
 </TS>
