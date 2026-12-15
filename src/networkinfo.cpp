@@ -1436,6 +1436,8 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
                 dns->start(dnsTool, QStringList() << QStringLiteral("dns") << iface);
             else
                 dns->start(dnsTool, QStringList() << QStringLiteral("--status") << iface);
+        } else {
+            done();
         }
     });
 }
