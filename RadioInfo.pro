@@ -22,5 +22,5 @@ TRANSLATIONS += translations/harbour-felisradioinfo-cs.ts
 DISTFILES += harbour-felisradioinfo.desktop rpm/harbour-felisradioinfo.spec README.md LICENSE CHANGELOG.md translations/harbour-felisradioinfo-en.ts
 
 # Preserve SDK flags; add explicit hardening for the native executable.
-QMAKE_CXXFLAGS += -fstack-protector-strong -fPIE
+QMAKE_CXXFLAGS += -fstack-protector-strong -fPIC
 QMAKE_LFLAGS += -pie -Wl,-z,relro,-z,now,-z,noexecstack

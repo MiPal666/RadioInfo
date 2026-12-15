@@ -147,6 +147,7 @@ void NetworkInfo::detectModemAsync()
         QStringLiteral("org.ofono.Manager"),
         m_bus,
         this);
+    manager->setTimeout(5000);
 
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         manager->asyncCall(QStringLiteral("GetModems")), this);
@@ -245,6 +246,7 @@ void NetworkInfo::readSimLabelAsync(int index)
             QStringLiteral("org.ofono.NetworkRegistration"),
             m_bus,
             this);
+        iface->setTimeout(5000);
 
         QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
             iface->asyncCall(QStringLiteral("GetProperties")), this);
@@ -274,6 +276,7 @@ void NetworkInfo::readSimLabelAsync(int index)
                     QStringLiteral("org.nemomobile.ofono.SimInfo"),
                     m_bus,
                     this);
+                sim->setTimeout(5000);
                 QDBusPendingCallWatcher *sw = new QDBusPendingCallWatcher(
                     sim->asyncCall(QStringLiteral("GetServiceProviderName")), this);
                 connect(sw, &QDBusPendingCallWatcher::finished, this,
@@ -302,6 +305,7 @@ void NetworkInfo::readSimLabelAsync(int index)
             QStringLiteral("org.nemomobile.ofono.SimInfo"),
             m_bus,
             this);
+        iface->setTimeout(5000);
 
         QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
             iface->asyncCall(QStringLiteral("GetServiceProviderName")), this);
@@ -349,7 +353,6 @@ void NetworkInfo::applySelectedModem(int index)
     clearCellularData();
 
     connectCellInfoSignals();
-    subscribeCellInfoAsync();
 
     emit selectedSimChanged();
     emit dataChanged();
@@ -549,6 +552,7 @@ void NetworkInfo::subscribeCellInfoAsync()
         QStringLiteral("org.nemomobile.ofono.CellInfo"),
         m_bus,
         this);
+    iface->setTimeout(5000);
 
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         iface->asyncCall(QStringLiteral("GetCells")), this);
@@ -605,6 +609,7 @@ void NetworkInfo::readCellAsync(const QString &path)
         QStringLiteral("org.nemomobile.ofono.Cell"),
         m_bus,
         this);
+    iface->setTimeout(5000);
 
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         iface->asyncCall(QStringLiteral("GetRegistered")), this);
@@ -639,6 +644,7 @@ void NetworkInfo::readCellTypeAsync(const QString &path)
         QStringLiteral("org.nemomobile.ofono.Cell"),
         m_bus,
         this);
+    iface->setTimeout(5000);
 
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         iface->asyncCall(QStringLiteral("GetType")), this);
@@ -676,6 +682,7 @@ void NetworkInfo::readCellPropertiesAsync(const QString &path)
         QStringLiteral("org.nemomobile.ofono.Cell"),
         m_bus,
         this);
+    iface->setTimeout(5000);
 
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         iface->asyncCall(QStringLiteral("GetProperties")), this);
@@ -771,8 +778,8 @@ void NetworkInfo::cellRegisteredChanged(bool registered, const QDBusMessage &mes
 {
     if (!m_watchedCells.contains(message.path()))
         return;
+    ++m_cellRevision;
     if (!registered && message.path() == m_servingCellPath) {
-        ++m_cellRevision;
         clearServingCell();
         emit dataChanged();
     }
@@ -881,6 +888,7 @@ void NetworkInfo::readRegistrationAsync()
         QStringLiteral("org.ofono.NetworkRegistration"),
         m_bus,
         this);
+    iface->setTimeout(5000);
 
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         iface->asyncCall(QStringLiteral("GetProperties")), this);
@@ -937,6 +945,7 @@ void NetworkInfo::readImsAsync()
         QStringLiteral("org.ofono.IpMultimediaSystem"),
         m_bus,
         this);
+    iface->setTimeout(5000);
 
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         iface->asyncCall(QStringLiteral("GetProperties")), this);
