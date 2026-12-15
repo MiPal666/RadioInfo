@@ -8,8 +8,87 @@
 #include <QDBusPendingReply>
 #include <QProcess>
 #include <QRegularExpression>
-#include <QStandardPaths>
+#include <QTimer>
+#include <QProcessEnvironment>
+#include <QSharedPointer>
 #include <algorithm>
+
+namespace {
+// Keep all command output bounded, including stderr. Drain on readyRead rather
+// than retaining an unlimited QProcess buffer until the process exits.
+class DiagnosticProcess final : public QProcess
+{
+public:
+    explicit DiagnosticProcess(QObject *parent) : QProcess(parent)
+    {
+        QProcessEnvironment env;
+        env.insert(QStringLiteral("PATH"), QStringLiteral("/usr/bin:/usr/sbin:/bin:/sbin"));
+        env.insert(QStringLiteral("LC_ALL"), QStringLiteral("C"));
+        setProcessEnvironment(env);
+        connect(this, &QProcess::readyReadStandardOutput, this, [this]() { drain(true); });
+        connect(this, &QProcess::readyReadStandardError, this, [this]() { drain(false); });
+        QTimer::singleShot(5000, this, [this]() {
+            if (state() != QProcess::NotRunning) {
+                m_failed = true;
+                kill();
+            }
+        });
+    }
+
+    bool succeeded(int code, QProcess::ExitStatus status)
+    {
+        drain(true);
+        drain(false);
+        return !m_failed && code == 0 && status == QProcess::NormalExit;
+    }
+
+    QByteArray readAllStandardOutput()
+    {
+        drain(true);
+        return m_failed ? QByteArray() : m_out;
+    }
+
+    QByteArray readAllStandardError()
+    {
+        drain(false);
+        return m_failed ? QByteArray("Diagnostic command timed out or exceeded output limit") : m_err;
+    }
+
+private:
+    void drain(bool stdoutChannel)
+    {
+        setReadChannel(stdoutChannel ? QProcess::StandardOutput : QProcess::StandardError);
+        QByteArray &buffer = stdoutChannel ? m_out : m_err;
+        const int limit = stdoutChannel ? 2 * 1024 * 1024 : 16 * 1024;
+        while (bytesAvailable() > 0) {
+            const QByteArray chunk = read(qMin<qint64>(bytesAvailable(), 16384));
+            if (chunk.isEmpty())
+                break;
+            if (!m_failed && chunk.size() <= limit - buffer.size()) {
+                buffer.append(chunk);
+            } else if (!m_failed) {
+                m_failed = true;
+                m_out.clear();
+                m_err.clear();
+                if (state() != QProcess::NotRunning)
+                    kill();
+            }
+        }
+    }
+
+    bool m_failed = false;
+    QByteArray m_out;
+    QByteArray m_err;
+};
+
+bool validInterface(const QString &name)
+{
+    // Linux IFNAMSIZ includes the trailing NUL. Restrict command arguments
+    // to ordinary interface identifiers and reject option-like names.
+    static const QRegularExpression re(QStringLiteral("\\A[A-Za-z0-9_][A-Za-z0-9_.-]{0,14}\\z"));
+    return re.match(name).hasMatch();
+}
+}
 
 QDBusArgument &operator<<(QDBusArgument &argument, const OfonoModem &modem)
 {
@@ -821,9 +900,11 @@ void NetworkInfo::readImsAsync()
 
 QString NetworkInfo::findProgram(const QString &name) const
 {
-    QString program = QStandardPaths::findExecutable(name);
-    if (!program.isEmpty())
-        return program;
+    const QStringList allowed = {QStringLiteral("iw"), QStringLiteral("ip"),
+                                 QStringLiteral("wpa_cli"), QStringLiteral("resolvectl"),
+                                 QStringLiteral("systemd-resolve")};
+    if (!allowed.contains(name))
+        return QString();
 
     const QStringList candidates = QStringList()
             << QStringLiteral("/usr/bin/") + name
@@ -832,7 +913,7 @@ QString NetworkInfo::findProgram(const QString &name) const
             << QStringLiteral("/sbin/") + name;
 
     for (const QString &candidate : candidates) {
-        if (QFileInfo(candidate).isExecutable())
+        if (QFileInfo(candidate).isFile() && QFileInfo(candidate).isExecutable())
             return candidate;
     }
     return QString();
@@ -847,7 +928,7 @@ QString NetworkInfo::detectWifiInterface(const QString &output) const
     bool hasSsid = false;
 
     auto finishCurrent = [&]() {
-        if (current.isEmpty() || !managed)
+        if (!validInterface(current) || !managed)
             return;
         if (firstManaged.isEmpty())
             firstManaged = current;
@@ -888,12 +969,12 @@ void NetworkInfo::readMobileIpAsync()
         return;
     }
 
-    QProcess *addr = new QProcess(this);
+    DiagnosticProcess *addr = new DiagnosticProcess(this);
     connect(addr, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
-            [this, addr](int code, QProcess::ExitStatus) {
+            [this, addr](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(addr->readAllStandardOutput());
         const QString err = QString::fromUtf8(addr->readAllStandardError()).trimmed();
-        if (code == 0) {
+        if (addr->succeeded(code, exitStatus)) {
             parseMobileAddresses(out);
         } else {
             m_refreshWarnings << tr("Mobile IP: %1")
@@ -980,14 +1061,14 @@ void NetworkInfo::readWifiAsync()
     // fallback.
     const QString wpaCli = findProgram(QStringLiteral("wpa_cli"));
 
-    QProcess *dev = new QProcess(this);
+    DiagnosticProcess *dev = new DiagnosticProcess(this);
     connect(dev, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
-            [this, dev, iw, ip, dnsTool, wpaCli](int code, QProcess::ExitStatus) {
+            [this, dev, iw, ip, dnsTool, wpaCli](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(dev->readAllStandardOutput());
         const QString err = QString::fromUtf8(dev->readAllStandardError()).trimmed();
         dev->deleteLater();
 
-        if (code != 0) {
+        if (!dev->succeeded(code, exitStatus)) {
             m_wifiStatus = QStringLiteral("iw dev: %1")
                     .arg(err.isEmpty() ? tr("no data") : err);
             m_refreshWarnings << QStringLiteral("Wi-Fi: %1").arg(m_wifiStatus);
@@ -1033,7 +1114,7 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
         QStringList errors;
     };
 
-    SharedState *state = new SharedState;
+    const auto state = QSharedPointer<SharedState>::create();
     if (!dnsTool.isEmpty())
         ++state->pending;
     if (!wpaCli.isEmpty())
@@ -1053,17 +1134,16 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
             m_refreshWarnings << QStringLiteral("Wi-Fi: %1").arg(m_wifiStatus);
         }
 
-        delete state;
         emit dataChanged();
         finishRefreshPart();
     };
 
-    QProcess *link = new QProcess(this);
+    DiagnosticProcess *link = new DiagnosticProcess(this);
     connect(link, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
-            [this, link, state, done](int code, QProcess::ExitStatus) {
+            [this, link, state, done](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(link->readAllStandardOutput());
         const QString err = QString::fromUtf8(link->readAllStandardError()).trimmed();
-        if (code == 0) {
+        if (link->succeeded(code, exitStatus)) {
             if (out.contains(QStringLiteral("Not connected"), Qt::CaseInsensitive))
                 state->disconnected = true;
             else
@@ -1088,10 +1168,10 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
     // Cached scan data can expose the current BSS channel width on drivers
     // which omit it from `iw dev` and `iw ... link`. This does not trigger a
     // new scan. Failure is ignored because it is an optional enrichment path.
-    QProcess *scan = new QProcess(this);
+    DiagnosticProcess *scan = new DiagnosticProcess(this);
     connect(scan, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
-            [this, scan, done](int code, QProcess::ExitStatus) {
-        if (code == 0)
+            [this, scan, done](int code, QProcess::ExitStatus exitStatus) {
+        if (scan->succeeded(code, exitStatus))
             parseWifiScanDump(QString::fromUtf8(scan->readAllStandardOutput()));
         scan->deleteLater();
         done();
@@ -1107,10 +1187,10 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
                                   << QStringLiteral("scan") << QStringLiteral("dump"));
 
     if (!wpaCli.isEmpty()) {
-        QProcess *wpa = new QProcess(this);
+        DiagnosticProcess *wpa = new DiagnosticProcess(this);
         connect(wpa, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
-                [this, wpa, done](int code, QProcess::ExitStatus) {
-            if (code == 0)
+                [this, wpa, done](int code, QProcess::ExitStatus exitStatus) {
+            if (wpa->succeeded(code, exitStatus))
                 parseWifiWpaStatus(QString::fromUtf8(wpa->readAllStandardOutput()));
             wpa->deleteLater();
             done();
@@ -1126,12 +1206,12 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
                                          << QStringLiteral("status"));
     }
 
-    QProcess *addr = new QProcess(this);
+    DiagnosticProcess *addr = new DiagnosticProcess(this);
     connect(addr, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
-            [this, addr, state, done](int code, QProcess::ExitStatus) {
+            [this, addr, state, done](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(addr->readAllStandardOutput());
         const QString err = QString::fromUtf8(addr->readAllStandardError()).trimmed();
-        if (code == 0)
+        if (addr->succeeded(code, exitStatus))
             parseWifiAddress(out);
         else
             state->errors << QStringLiteral("ip addr: %1")
@@ -1153,12 +1233,12 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
                                   << QStringLiteral("addr") << QStringLiteral("show")
                                   << QStringLiteral("dev") << iface);
 
-    QProcess *route = new QProcess(this);
+    DiagnosticProcess *route = new DiagnosticProcess(this);
     connect(route, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
-            [this, route, state, done](int code, QProcess::ExitStatus) {
+            [this, route, state, done](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(route->readAllStandardOutput());
         const QString err = QString::fromUtf8(route->readAllStandardError()).trimmed();
-        if (code == 0)
+        if (route->succeeded(code, exitStatus))
             parseWifiRoute(out);
         else
             state->errors << QStringLiteral("ip route: %1")
@@ -1177,12 +1257,12 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
     route->start(ip, QStringList() << QStringLiteral("route") << QStringLiteral("show")
                                    << QStringLiteral("default") << QStringLiteral("dev") << iface);
 
-    QProcess *route6 = new QProcess(this);
+    DiagnosticProcess *route6 = new DiagnosticProcess(this);
     connect(route6, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
-            [this, route6, state, done](int code, QProcess::ExitStatus) {
+            [this, route6, state, done](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(route6->readAllStandardOutput());
         const QString err = QString::fromUtf8(route6->readAllStandardError()).trimmed();
-        if (code == 0)
+        if (route6->succeeded(code, exitStatus))
             parseWifiRoute6(out);
         else
             state->errors << QStringLiteral("ip -6 route: %1")
@@ -1203,10 +1283,10 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
                                     << QStringLiteral("dev") << iface);
 
     if (!dnsTool.isEmpty()) {
-        QProcess *dns = new QProcess(this);
+        DiagnosticProcess *dns = new DiagnosticProcess(this);
         connect(dns, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
-                [this, dns, done](int code, QProcess::ExitStatus) {
-            if (code == 0)
+                [this, dns, done](int code, QProcess::ExitStatus exitStatus) {
+            if (dns->succeeded(code, exitStatus))
                 parseWifiDns(QString::fromUtf8(dns->readAllStandardOutput()));
             dns->deleteLater();
             done();
