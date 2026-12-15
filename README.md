@@ -5,7 +5,7 @@ cellular and Wi-Fi connection details without telemetry, accounts or external
 network services.
 
 
-Current stable release: **1.0.0** (RPM **1.0.0-1**, aarch64).
+Current stable release: **1.0.1** (RPM **1.0.1-1**, aarch64).
 
 ## Dual-SIM
 
@@ -64,17 +64,22 @@ LTE cell decomposition uses the standard ECI layout: `eNB = Cell ID >> 8` and `C
 Tested on Jolla Phone 2026 with Sailfish OS 5.2.0.17. The project is currently
 built against the SailfishOS 5.1.0.11 aarch64 SDK target.
 
-## Sailjail (1.0.1 candidate)
+## Sailjail
 
-The candidate enables Sailjail on normal launches. The RPM supplies
+**Since version 1.0.1, Sailjail sandboxing is enabled by default on normal
+application launches. Users no longer need to disable Sailjail or manually
+modify system profiles.**
+
+The RPM supplies
 `FelisRadioInfoDiagnostics.permission` to make only `iw`, `ip` and optional
 `wpa_cli` available in the sandbox. The standard Internet permission provides
 host networking/netlink and oFono/ConnMan access; it is broader than the local
 diagnostic use case. No extra resolver D-Bus permissions, privileged helper or
 changes to global profiles are required. DNS is read from ConnMan first; the
 legacy resolver commands remain optional when visible (not added to the sandbox).
-The candidate requires device validation before release. Custom permissions
-may restrict Harbour Store eligibility.
+Clean installation, rollback and upgrade from 1.0.0 were tested on Jolla Phone
+2026 with Sailjail active after the upgrade and Wi-Fi DNS available.
+Custom permissions may restrict Harbour Store eligibility.
 
 ## Languages
 
@@ -101,7 +106,7 @@ running application before upgrading. The GitHub repository remains `RadioInfo`.
 
 With the Sailfish SDK configured for a suitable target:
 
-    sfdk -c no-fix-version build
+    sfdk -c target=SailfishOS-5.1.0.11-aarch64 -c no-fix-version build
 
 `no-fix-version` keeps the RPM version equal to the version in the spec file instead
 of adding a Git branch/timestamp development suffix. The RPM is written below `RPMS/`.
