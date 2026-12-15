@@ -324,6 +324,8 @@ void NetworkInfo::applySelectedModem(int index)
     if (index < 0 || index >= m_modems.size())
         return;
 
+    ++m_modemGeneration;
+    ++m_cellRevision;
     disconnectCellInfoSignals();
     disconnectWatchedCells();
 
@@ -345,7 +347,7 @@ void NetworkInfo::applySelectedModem(int index)
 
 void NetworkInfo::disconnectCellInfoSignals()
 {
-    if (!m_cellInfoSignalsConnected || m_modemPath.isEmpty())
+    if (m_modemPath.isEmpty())
         return;
 
     m_bus.disconnect(
@@ -354,7 +356,7 @@ void NetworkInfo::disconnectCellInfoSignals()
         QStringLiteral("org.nemomobile.ofono.CellInfo"),
         QStringLiteral("CellsAdded"),
         this,
-        SLOT(cellsAdded(QList<QDBusObjectPath>)));
+        SLOT(cellsAdded(QList<QDBusObjectPath>,QDBusMessage)));
 
     m_bus.disconnect(
         QStringLiteral("org.ofono"),
@@ -362,32 +364,45 @@ void NetworkInfo::disconnectCellInfoSignals()
         QStringLiteral("org.nemomobile.ofono.CellInfo"),
         QStringLiteral("CellsRemoved"),
         this,
-        SLOT(cellsRemoved(QList<QDBusObjectPath>)));
+        SLOT(cellsRemoved(QList<QDBusObjectPath>,QDBusMessage)));
 
     m_cellInfoSignalsConnected = false;
 }
 
 void NetworkInfo::disconnectWatchedCells()
 {
-    for (const QString &path : m_watchedCells) {
-        m_bus.disconnect(
-            QStringLiteral("org.ofono"),
-            path,
-            QStringLiteral("org.nemomobile.ofono.Cell"),
-            QStringLiteral("RegisteredChanged"),
-            this,
-            SLOT(cellRegisteredChanged(bool)));
+    const auto paths = m_watchedCells;
+    for (const QString &path : paths)
+        unwatchCell(path);
+}
 
-        m_bus.disconnect(
-            QStringLiteral("org.ofono"),
-            path,
-            QStringLiteral("org.nemomobile.ofono.Cell"),
-            QStringLiteral("PropertyChanged"),
-            this,
-            SLOT(cellPropertyChanged(QString,QDBusVariant)));
-    }
+void NetworkInfo::unwatchCell(const QString &path)
+{
+    m_bus.disconnect(
+        QStringLiteral("org.ofono"),
+        path,
+        QStringLiteral("org.nemomobile.ofono.Cell"),
+        QStringLiteral("RegisteredChanged"),
+        this,
+        SLOT(cellRegisteredChanged(bool,QDBusMessage)));
 
-    m_watchedCells.clear();
+    m_bus.disconnect(
+        QStringLiteral("org.ofono"),
+        path,
+        QStringLiteral("org.nemomobile.ofono.Cell"),
+        QStringLiteral("PropertyChanged"),
+        this,
+        SLOT(cellPropertyChanged(QString,QDBusVariant,QDBusMessage)));
+    m_watchedCells.remove(path);
+}
+
+void NetworkInfo::clearServingCell()
+{
+    m_servingCellPath.clear();
+    m_servingCellType.clear();
+    m_band = m_earfcn = m_cellId = m_eNbId = m_localCellId = QStringLiteral("—");
+    m_tac = m_pci = m_rsrp = m_rsrq = m_sinr = m_cqi = m_timingAdvance = QStringLiteral("—");
+    updateTechnologyDisplay();
 }
 
 void NetworkInfo::clearCellularData()
@@ -434,7 +449,7 @@ void NetworkInfo::connectCellInfoSignals()
         QStringLiteral("org.nemomobile.ofono.CellInfo"),
         QStringLiteral("CellsAdded"),
         this,
-        SLOT(cellsAdded(QList<QDBusObjectPath>)));
+        SLOT(cellsAdded(QList<QDBusObjectPath>,QDBusMessage)));
 
     const bool removed = m_bus.connect(
         QStringLiteral("org.ofono"),
@@ -442,9 +457,11 @@ void NetworkInfo::connectCellInfoSignals()
         QStringLiteral("org.nemomobile.ofono.CellInfo"),
         QStringLiteral("CellsRemoved"),
         this,
-        SLOT(cellsRemoved(QList<QDBusObjectPath>)));
+        SLOT(cellsRemoved(QList<QDBusObjectPath>,QDBusMessage)));
 
     m_cellInfoSignalsConnected = added && removed;
+    if (!m_cellInfoSignalsConnected)
+        disconnectCellInfoSignals();
 }
 
 void NetworkInfo::refresh()
@@ -524,8 +541,15 @@ void NetworkInfo::subscribeCellInfoAsync()
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         iface->asyncCall(QStringLiteral("GetCells")), this);
 
+    const quint64 generation = m_modemGeneration;
+    const quint64 revision = m_cellRevision;
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, watcher, iface](QDBusPendingCallWatcher *) {
+            [this, watcher, iface, generation, revision](QDBusPendingCallWatcher *) {
+        if (generation != m_modemGeneration || revision != m_cellRevision) {
+            watcher->deleteLater();
+            iface->deleteLater();
+            return;
+        }
         QDBusPendingReply<QList<QDBusObjectPath>> reply = *watcher;
         if (!reply.isError()) {
             for (const QDBusObjectPath &cell : reply.value())
@@ -536,28 +560,33 @@ void NetworkInfo::subscribeCellInfoAsync()
     });
 }
 
-void NetworkInfo::cellsAdded(const QList<QDBusObjectPath> &cells)
+void NetworkInfo::cellsAdded(const QList<QDBusObjectPath> &cells, const QDBusMessage &message)
 {
+    if (message.path() != m_modemPath)
+        return;
     for (const QDBusObjectPath &cell : cells)
         readCellAsync(cell.path());
 }
 
-void NetworkInfo::cellsRemoved(const QList<QDBusObjectPath> &cells)
+void NetworkInfo::cellsRemoved(const QList<QDBusObjectPath> &cells, const QDBusMessage &message)
 {
+    if (message.path() != m_modemPath)
+        return;
+    ++m_cellRevision;
     for (const QDBusObjectPath &cell : cells) {
-        m_watchedCells.remove(cell.path());
+        unwatchCell(cell.path());
         if (cell.path() == m_servingCellPath) {
-            m_servingCellPath.clear();
-            m_servingCellType.clear();
-            updateTechnologyDisplay();
+            clearServingCell();
             m_status = tr("Serving cell removed, waiting for a new one…");
             emit dataChanged();
         }
     }
+    subscribeCellInfoAsync();
 }
 
 void NetworkInfo::readCellAsync(const QString &path)
 {
+    watchCell(path);
     QDBusInterface *iface = new QDBusInterface(
         QStringLiteral("org.ofono"),
         path,
@@ -568,12 +597,20 @@ void NetworkInfo::readCellAsync(const QString &path)
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         iface->asyncCall(QStringLiteral("GetRegistered")), this);
 
+    const quint64 generation = m_modemGeneration;
+    const quint64 revision = m_cellRevision;
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, watcher, iface, path](QDBusPendingCallWatcher *) {
+            [this, watcher, iface, generation, revision, path](QDBusPendingCallWatcher *) {
+        if (generation != m_modemGeneration || revision != m_cellRevision || !m_watchedCells.contains(path)) {
+            watcher->deleteLater();
+            iface->deleteLater();
+            return;
+        }
         QDBusPendingReply<bool> reply = *watcher;
         if (!reply.isError() && reply.value()) {
+            if (m_servingCellPath != path)
+                clearServingCell();
             m_servingCellPath = path;
-            watchCell(path);
             readCellTypeAsync(path);
             readCellPropertiesAsync(path);
         }
@@ -594,8 +631,15 @@ void NetworkInfo::readCellTypeAsync(const QString &path)
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         iface->asyncCall(QStringLiteral("GetType")), this);
 
+    const quint64 generation = m_modemGeneration;
+    const quint64 revision = m_cellRevision;
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, watcher, iface](QDBusPendingCallWatcher *) {
+            [this, watcher, iface, generation, revision, path](QDBusPendingCallWatcher *) {
+        if (generation != m_modemGeneration || revision != m_cellRevision || path != m_servingCellPath) {
+            watcher->deleteLater();
+            iface->deleteLater();
+            return;
+        }
         QDBusPendingReply<QString> reply = *watcher;
         if (!reply.isError()) {
             m_servingCellType = reply.value().toLower();
@@ -624,8 +668,15 @@ void NetworkInfo::readCellPropertiesAsync(const QString &path)
     QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(
         iface->asyncCall(QStringLiteral("GetProperties")), this);
 
+    const quint64 generation = m_modemGeneration;
+    const quint64 revision = m_cellRevision;
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, watcher, iface](QDBusPendingCallWatcher *) {
+            [this, watcher, iface, generation, revision, path](QDBusPendingCallWatcher *) {
+        if (generation != m_modemGeneration || revision != m_cellRevision || path != m_servingCellPath) {
+            watcher->deleteLater();
+            iface->deleteLater();
+            return;
+        }
         QDBusPendingReply<QVariantMap> reply = *watcher;
         if (!reply.isError()) {
             const QVariantMap p = reply.value();
@@ -693,7 +744,7 @@ void NetworkInfo::watchCell(const QString &path)
         QStringLiteral("org.nemomobile.ofono.Cell"),
         QStringLiteral("RegisteredChanged"),
         this,
-        SLOT(cellRegisteredChanged(bool)));
+        SLOT(cellRegisteredChanged(bool,QDBusMessage)));
 
     m_bus.connect(
         QStringLiteral("org.ofono"),
@@ -701,17 +752,25 @@ void NetworkInfo::watchCell(const QString &path)
         QStringLiteral("org.nemomobile.ofono.Cell"),
         QStringLiteral("PropertyChanged"),
         this,
-        SLOT(cellPropertyChanged(QString,QDBusVariant)));
+        SLOT(cellPropertyChanged(QString,QDBusVariant,QDBusMessage)));
 }
 
-void NetworkInfo::cellRegisteredChanged(bool registered)
+void NetworkInfo::cellRegisteredChanged(bool registered, const QDBusMessage &message)
 {
-    if (registered)
-        subscribeCellInfoAsync();
+    if (!m_watchedCells.contains(message.path()))
+        return;
+    if (!registered && message.path() == m_servingCellPath) {
+        ++m_cellRevision;
+        clearServingCell();
+        emit dataChanged();
+    }
+    subscribeCellInfoAsync();
 }
 
-void NetworkInfo::cellPropertyChanged(const QString &name, const QDBusVariant &value)
+void NetworkInfo::cellPropertyChanged(const QString &name, const QDBusVariant &value, const QDBusMessage &message)
 {
+    if (message.path() != m_servingCellPath || !m_watchedCells.contains(message.path()))
+        return;
     if (name == QStringLiteral("rsrp")) {
         const int v = value.variant().toInt();
         m_rsrp = QStringLiteral("-%1 dBm (raw %1)").arg(v);

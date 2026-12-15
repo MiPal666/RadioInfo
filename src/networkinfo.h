@@ -5,6 +5,7 @@
 #include <QDBusConnection>
 #include <QDBusObjectPath>
 #include <QDBusVariant>
+#include <QDBusMessage>
 #include <QList>
 #include <QSet>
 #include <QStringList>
@@ -151,10 +152,10 @@ signals:
     void selectedSimChanged();
 
 private slots:
-    void cellsAdded(const QList<QDBusObjectPath> &cells);
-    void cellsRemoved(const QList<QDBusObjectPath> &cells);
-    void cellRegisteredChanged(bool registered);
-    void cellPropertyChanged(const QString &name, const QDBusVariant &value);
+    void cellsAdded(const QList<QDBusObjectPath> &cells, const QDBusMessage &message);
+    void cellsRemoved(const QList<QDBusObjectPath> &cells, const QDBusMessage &message);
+    void cellRegisteredChanged(bool registered, const QDBusMessage &message);
+    void cellPropertyChanged(const QString &name, const QDBusVariant &value, const QDBusMessage &message);
 
 private:
     void detectModemAsync();
@@ -163,6 +164,8 @@ private:
     void clearCellularData();
     void disconnectCellInfoSignals();
     void disconnectWatchedCells();
+    void unwatchCell(const QString &path);
+    void clearServingCell();
     QString baseSimLabel(int index) const;
 
     void connectCellInfoSignals();
@@ -211,6 +214,8 @@ private:
     QString m_servingCellPath;
     QString m_servingCellType;
     QSet<QString> m_watchedCells;
+    quint64 m_modemGeneration = 0;
+    quint64 m_cellRevision = 0;
 
     bool m_refreshing = false;
     int m_pendingRefreshParts = 0;
