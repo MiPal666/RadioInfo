@@ -8,6 +8,9 @@ URL:        https://github.com/MiPal666/RadioInfo
 Source0:    %{name}-%{version}.tar.bz2
 
 Requires:   sailfishsilica-qt5 >= 0.10.9
+Requires:   iw
+Requires:   iproute
+# wpa_cli and systemd-resolve are optional diagnostic sources.
 # Replace previous packages, including the unpublished 1.0.0-1 build.
 Provides:   harbour-radioinfo = %{version}-%{release}
 Obsoletes:  harbour-radioinfo <= %{version}-%{release}

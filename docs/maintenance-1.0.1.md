@@ -9,7 +9,10 @@ This is not a release approval. Native build, RPM and device regression must pas
 | RINFO-02 | Removed PATH lookup; fixed system paths and tool allowlist; interface-name validation; process deadline 5s, stdout cap 2 MiB, stderr cap 16 KiB, explicit exit-status validation; shared refresh state released with callbacks. | Host Qt tests, SDK build, Wi-Fi disconnected/connected, optional tools missing. Qt's internal pipe buffers are transient and are not a strict whole-process memory cap. |
 | RINFO-03 | Modem generation and cell revision checks; signal object-path guards; unsubscribe removed cells; clear old serving cell metrics. | Repeated SIM switching, cell change, no SIM, modem unavailable, live updates. |
 | RINFO-04 | Explicit plain-text labels for operator/SSID and cover/status; neutralize control/format chars in names. | Check appearance, SIM menu, markup-like SSID displayed literally. |
-| RINFO-05 | Host tests and device checklist prepared. | Run them; no PASS asserted yet. |
+| RINFO-05 | Host tests and device checklist prepared. | Host QtTest: 9 passed, 0 failed on Qt 5.15.19; SDK candidate built. Device tests pending. |
+
+## Candidate build evidence
+The 965ca6f candidate built for aarch64; PIE, Full RELRO, NOW and NX verified. The SDK appended a weaker stack-protector flag after the project flag, so the release flags have been adjusted and must be checked again. FORTIFY_SOURCE=2 was present in SDK flags; actual fortified calls are not confirmed. RPM unsigned. Required iw and iproute packages identified on device; optional tools remain optional. Baseline screenshots captured locally; do not commit network identifiers.
 
 ## Host tests
 Run `sh tests/run_maintenance_host.sh` with Qt 5 development headers, QtTest, qmake and make. The tests exercise the actual process wrapper, interface validation, and external-text normalization. They do not simulate the modem or Silica.

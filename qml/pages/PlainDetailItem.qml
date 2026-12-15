@@ -6,16 +6,18 @@ Item {
     property alias label: keyLabel.text
     property alias value: valueLabel.text
     width: parent.width
-    height: Math.max(keyLabel.height, valueLabel.height) + Theme.paddingSmall
+    height: Math.max(Theme.itemSizeExtraSmall, Math.max(keyLabel.height, valueLabel.height) + 2 * Theme.paddingSmall)
     Row {
         x: Theme.horizontalPageMargin
         width: parent.width - 2 * Theme.horizontalPageMargin
-        spacing: Theme.paddingMedium
+        spacing: Theme.paddingSmall
+        anchors.verticalCenter: parent.verticalCenter
         Label {
             id: keyLabel
-            width: parent.width * 0.4
+            width: (parent.width - parent.spacing) / 2
+            horizontalAlignment: Text.AlignRight
             textFormat: Text.PlainText
-            color: Theme.secondaryColor
+            color: Theme.secondaryHighlightColor
             font.pixelSize: Theme.fontSizeSmall
             wrapMode: Text.Wrap
         }
@@ -23,7 +25,8 @@ Item {
             id: valueLabel
             width: parent.width - keyLabel.width - parent.spacing
             textFormat: Text.PlainText
-            horizontalAlignment: Text.AlignRight
+            horizontalAlignment: Text.AlignLeft
+            color: Theme.highlightColor
             wrapMode: Text.WrapAnywhere
             font.pixelSize: Theme.fontSizeSmall
         }
