@@ -1,4 +1,4 @@
-QT += core dbus testlib
+QT += core dbus testlib network
 QT -= gui
 CONFIG += console testcase c++11
 CONFIG -= app_bundle

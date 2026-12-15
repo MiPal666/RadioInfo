@@ -55,7 +55,7 @@ Page {
             Label {
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * x
-                text: qsTr("All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Sailjail sandboxing is disabled because access to local network diagnostics requires system tools.")
+                text: qsTr("All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Normal launches use Sailjail with access to local network diagnostic tools and the system network services.")
                 wrapMode: Text.Wrap
                 font.pixelSize: Theme.fontSizeSmall
             }

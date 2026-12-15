@@ -44,7 +44,7 @@ but does not expose a separate NR CellInfo object/NRARFCN, the application shows
 - current RX/TX bitrate as reported by `iw`
 - RX/TX spatial streams (NSS) only when explicitly reported by the Wi-Fi driver; NSS is never estimated from link speed
 - IPv4/IPv6 addresses and default gateways
-- DNS servers when `resolvectl` or `systemd-resolve` is available
+- DNS servers from the active Wi-Fi service in ConnMan; optional `resolvectl` or `systemd-resolve` fallback when available
 
 ## Portability
 
@@ -64,19 +64,17 @@ LTE cell decomposition uses the standard ECI layout: `eNB = Cell ID >> 8` and `C
 Tested on Jolla Phone 2026 with Sailfish OS 5.2.0.17. The project is currently
 built against the SailfishOS 5.1.0.11 aarch64 SDK target.
 
-## Sailjail note
+## Sailjail (1.0.1 candidate)
 
-The current Wi-Fi backend calls the local `iw` and `ip` utilities and can use `wpa_cli`
-as an optional source for the negotiated Wi-Fi generation. Sailjail blocks the required
-local tooling on the tested device, therefore the desktop file currently contains:
-
-    [X-Sailjail]
-    Sandboxing=Disabled
-
-A future backend based entirely on ConnMan/nl80211 could remove this limitation.
-This may matter for Harbour Store distribution; the current build is best suited
-to direct installation, FelisCatus Apps or similar repositories.
-
+The candidate enables Sailjail on normal launches. The RPM supplies
+`FelisRadioInfoDiagnostics.permission` to make only `iw`, `ip` and optional
+`wpa_cli` available in the sandbox. The standard Internet permission provides
+host networking/netlink and oFono/ConnMan access; it is broader than the local
+diagnostic use case. No extra resolver D-Bus permissions, privileged helper or
+changes to global profiles are required. DNS is read from ConnMan first; the
+legacy resolver commands remain optional when visible (not added to the sandbox).
+The candidate requires device validation before release. Custom permissions
+may restrict Harbour Store eligibility.
 
 ## Languages
 

@@ -1,6 +1,6 @@
 TARGET = harbour-felisradioinfo
 
-QT += core qml quick dbus
+QT += core qml quick dbus network
 CONFIG += sailfishapp_no_deploy_qml sailfishapp c++11
 
 SOURCES += src/main.cpp src/networkinfo.cpp
@@ -19,7 +19,7 @@ INSTALLS += qml_root qml_pages qml_cover qml_icon
 SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172
 
 TRANSLATIONS += translations/harbour-felisradioinfo-cs.ts
-DISTFILES += harbour-felisradioinfo.desktop rpm/harbour-felisradioinfo.spec README.md LICENSE CHANGELOG.md translations/harbour-felisradioinfo-en.ts
+DISTFILES += sailjail/FelisRadioInfoDiagnostics.permission harbour-felisradioinfo.desktop rpm/harbour-felisradioinfo.spec README.md LICENSE CHANGELOG.md translations/harbour-felisradioinfo-en.ts
 
 # Preserve SDK flags; add explicit hardening for the native executable.
 QMAKE_CXXFLAGS -= -fstack-protector

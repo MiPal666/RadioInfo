@@ -6,4 +6,7 @@ Exec=harbour-felisradioinfo
 Name=FelisRadioInfo
 
 [X-Sailjail]
-Sandboxing=Disabled
+Sandboxing=Enabled
+OrganizationName=cz.feliscatus
+ApplicationName=FelisRadioInfo
+Permissions=Internet;FelisRadioInfoDiagnostics;

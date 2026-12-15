@@ -305,8 +305,8 @@
         <translation>Privacy and system access</translation>
     </message>
     <message>
-        <source>All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Sailjail sandboxing is disabled because access to local network diagnostics requires system tools.</source>
-        <translation>All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Sailjail sandboxing is disabled because access to local network diagnostics requires system tools.</translation>
+        <source>All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Normal launches use Sailjail with access to local network diagnostic tools and the system network services.</source>
+        <translation>All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Normal launches use Sailjail with access to local network diagnostic tools and the system network services.</translation>
     </message>
     <message>
         <source>License</source>

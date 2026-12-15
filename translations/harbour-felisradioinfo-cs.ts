@@ -289,8 +289,8 @@
         <translation>Soukromí a přístup k systému</translation>
     </message>
     <message>
-        <source>All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Sailjail sandboxing is disabled because access to local network diagnostics requires system tools.</source>
-        <translation>Veškeré diagnostické údaje se čtou místně. Aplikace nepoužívá telemetrii a nikam neodesílá získané hodnoty. Sandbox Sailjail je vypnutý, protože místní diagnostika sítě vyžaduje systémové nástroje.</translation>
+        <source>All diagnostic data is read locally. The app has no telemetry and does not send collected values anywhere. Normal launches use Sailjail with access to local network diagnostic tools and the system network services.</source>
+        <translation>Veškeré diagnostické údaje se čtou místně. Aplikace nepoužívá telemetrii a nikam neodesílá získané hodnoty. Při běžném spuštění se používá sandbox Sailjail s přístupem k místním diagnostickým nástrojům a systémovým síťovým službám.</translation>
     </message>
     <message>
         <source>License</source>

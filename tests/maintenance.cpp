@@ -26,6 +26,35 @@ private slots:
         QCOMPARE(cleanExternalText(QString(300, QLatin1Char('x'))).size(), 256);
     }
 
+    void connmanDns()
+    {
+        auto service = [](const QString &type, const QString &state,
+                          const QString &iface, const QStringList &dns) {
+            OfonoModem entry;
+            entry.properties.insert(QStringLiteral("Type"), type);
+            entry.properties.insert(QStringLiteral("State"), state);
+            QVariantMap ethernet;
+            ethernet.insert(QStringLiteral("Interface"), iface);
+            entry.properties.insert(QStringLiteral("Ethernet"), ethernet);
+            entry.properties.insert(QStringLiteral("Nameservers"), dns);
+            return entry;
+        };
+        OfonoModemList services;
+        services << service("cellular", "online", "ccmni0", {"192.0.2.3"})
+                 << service("vpn", "online", "wlan0", {"192.0.2.4"})
+                 << service("wifi", "idle", "wlan0", {"192.0.2.5"})
+                 << service("wifi", "online", "wlan1", {"192.0.2.6"})
+                 << service("wifi", "ready", "wlan0", {"192.0.2.1", "2001:db8::53", "bad", "192.0.2.1"});
+        const QStringList expected = {"192.0.2.1", "2001:db8::53"};
+        QCOMPARE(connmanWifiDns(services, "wlan0"), expected);
+        QVERIFY(connmanWifiDns(services, "wlan2").isEmpty());
+        services << service("wifi", "online", "wlan0", {"192.0.2.7"});
+        QVERIFY(connmanWifiDns(services, "wlan0").isEmpty());
+        services.removeLast();
+        services.removeLast();
+        QVERIFY(connmanWifiDns(services, "wlan0").isEmpty());
+    }
+
     void commands_data()
     {
         QTest::addColumn<QString>("command");

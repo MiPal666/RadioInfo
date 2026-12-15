@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 #include <QFileInfo>
+#include <QHostAddress>
 #include <QDBusInterface>
 #include <QDBusMetaType>
 #include <QDBusPendingCallWatcher>
@@ -91,6 +92,44 @@ QString cleanExternalText(QString value)
             value[i] = QLatin1Char(' ');
     }
     return value.trimmed();
+}
+
+QStringList validDnsAddresses(const QStringList &values)
+{
+    QStringList result;
+    for (const QString &value : values) {
+        QHostAddress address;
+        if (value.size() <= 128 && address.setAddress(value)
+                && !result.contains(value)) {
+            result.append(value);
+            if (result.size() == 16)
+                break;
+        }
+    }
+    return result;
+}
+
+// ConnMan GetServices and oFono GetModems both return a(oa{sv}).
+// Never select DNS from an idle service, cellular service or VPN.
+QStringList connmanWifiDns(const OfonoModemList &services, const QString &iface)
+{
+    QStringList result;
+    int matches = 0;
+    for (const auto &service : services) {
+        const auto &p = service.properties;
+        if (p.value(QStringLiteral("Type")).toString() != QStringLiteral("wifi"))
+            continue;
+        const QString state = p.value(QStringLiteral("State")).toString();
+        if (state != QStringLiteral("ready") && state != QStringLiteral("online"))
+            continue;
+        const QVariantMap ethernet = qdbus_cast<QVariantMap>(p.value(QStringLiteral("Ethernet")));
+        if (ethernet.value(QStringLiteral("Interface")).toString() != iface)
+            continue;
+        ++matches;
+        result = validDnsAddresses(qdbus_cast<QStringList>(p.value(QStringLiteral("Nameservers"))));
+    }
+    // Ambiguous active services are not a reliable DNS source.
+    return matches == 1 ? result : QStringList();
 }
 
 bool validInterface(const QString &name)
@@ -1188,15 +1227,13 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
                                          const QString &iface)
 {
     struct SharedState {
-        // Required jobs: link, cached scan dump, addresses, IPv4 route, IPv6 route.
-        int pending = 5;
+        // Link, cached scan, addresses, IPv4 route, IPv6 route and DNS.
+        int pending = 6;
         bool disconnected = false;
         QStringList errors;
     };
 
     const auto state = QSharedPointer<SharedState>::create();
-    if (!dnsTool.isEmpty())
-        ++state->pending;
     if (!wpaCli.isEmpty())
         ++state->pending;
 
@@ -1206,6 +1243,7 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
             return;
 
         if (state->disconnected) {
+            m_wifiDns = QStringLiteral("—");
             m_wifiStatus = tr("Disconnected");
         } else if (state->errors.isEmpty()) {
             m_wifiStatus = QStringLiteral("OK");
@@ -1362,28 +1400,44 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
                                     << QStringLiteral("show") << QStringLiteral("default")
                                     << QStringLiteral("dev") << iface);
 
-    if (!dnsTool.isEmpty()) {
-        DiagnosticProcess *dns = new DiagnosticProcess(this);
-        connect(dns, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
-                [this, dns, done](int code, QProcess::ExitStatus exitStatus) {
-            if (dns->succeeded(code, exitStatus))
-                parseWifiDns(QString::fromUtf8(dns->readAllStandardOutput()));
-            dns->deleteLater();
+    const auto request = QDBusMessage::createMethodCall(
+                QStringLiteral("net.connman"), QStringLiteral("/"),
+                QStringLiteral("net.connman.Manager"), QStringLiteral("GetServices"));
+    auto *watcher = new QDBusPendingCallWatcher(m_bus.asyncCall(request, 5000), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this,
+            [this, watcher, iface, dnsTool, done](QDBusPendingCallWatcher *) {
+        const QDBusPendingReply<OfonoModemList> reply = *watcher;
+        const QStringList servers = reply.isError() ? QStringList() : connmanWifiDns(reply.value(), iface);
+        watcher->deleteLater();
+        if (!servers.isEmpty()) {
+            m_wifiDns = servers.join(QStringLiteral(", "));
             done();
-        });
-        connect(dns, &QProcess::errorOccurred, this,
-                [dns, done](QProcess::ProcessError error) {
-            if (error != QProcess::FailedToStart)
-                return;
-            dns->deleteLater();
-            done();
-        });
-
-        if (QFileInfo(dnsTool).fileName() == QStringLiteral("resolvectl"))
-            dns->start(dnsTool, QStringList() << QStringLiteral("dns") << iface);
-        else
-            dns->start(dnsTool, QStringList() << QStringLiteral("--status") << iface);
-    }
+            return;
+        }
+        // Optional fallback for environments where the executable is visible.
+        if (!dnsTool.isEmpty()) {
+            DiagnosticProcess *dns = new DiagnosticProcess(this);
+            connect(dns, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
+                    [this, dns, done](int code, QProcess::ExitStatus exitStatus) {
+                if (dns->succeeded(code, exitStatus))
+                    parseWifiDns(QString::fromUtf8(dns->readAllStandardOutput()));
+                dns->deleteLater();
+                done();
+            });
+            connect(dns, &QProcess::errorOccurred, this,
+                    [dns, done](QProcess::ProcessError error) {
+                if (error != QProcess::FailedToStart)
+                    return;
+                dns->deleteLater();
+                done();
+            });
+    
+            if (QFileInfo(dnsTool).fileName() == QStringLiteral("resolvectl"))
+                dns->start(dnsTool, QStringList() << QStringLiteral("dns") << iface);
+            else
+                dns->start(dnsTool, QStringList() << QStringLiteral("--status") << iface);
+        }
+    });
 }
 
 void NetworkInfo::parseWifiDeviceInfo(const QString &output, const QString &iface)
@@ -1638,7 +1692,8 @@ void NetworkInfo::parseWifiDns(const QString &output)
                 continue;
             }
             if (collecting) {
-                if (trimmed.isEmpty() || trimmed.contains(QLatin1Char(':')))
+                QHostAddress address;
+                if (!address.setAddress(trimmed))
                     break;
                 servers << trimmed;
             }
@@ -1658,6 +1713,7 @@ void NetworkInfo::parseWifiDns(const QString &output)
             servers = values.split(QRegularExpression(QStringLiteral("\\s+")), QString::SkipEmptyParts);
     }
 
+    servers = validDnsAddresses(servers);
     if (!servers.isEmpty())
         m_wifiDns = servers.join(QStringLiteral(", "));
 }

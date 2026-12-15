@@ -1,0 +1,5 @@
+# -*- mode: sh -*-
+# x-sailjail-description = Local network diagnostics
+# x-sailjail-long-description = Allow FelisRadioInfo to run local network diagnostic utilities.
+# Only these tools are added to the application sandbox; no root privileges.
+private-bin iw,ip,wpa_cli

@@ -5,7 +5,8 @@
 - Restrict local diagnostic commands to fixed system paths and bound their runtime and output.
 - Reject obsolete CellInfo replies and remove stale cell subscriptions.
 - Treat network names as plain text and neutralize control characters.
-- Explicit native executable hardening; no changes to system permissions.
+- Explicit native executable hardening.
+- Enable Sailjail with an application diagnostic permission and use ConnMan for Wi-Fi DNS.
 
 ## 1.0.0
 
