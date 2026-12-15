@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 (maintenance candidate)
+
+- Restrict local diagnostic commands to fixed system paths and bound their runtime and output.
+- Reject obsolete CellInfo replies and remove stale cell subscriptions.
+- Treat network names as plain text and neutralize control characters.
+- Explicit native executable hardening; no changes to system permissions.
+
 ## 1.0.0
 
 - Add a new Felis-style icon in four Sailfish launcher sizes.

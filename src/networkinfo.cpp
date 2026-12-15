@@ -81,6 +81,18 @@ private:
     QByteArray m_err;
 };
 
+QString cleanExternalText(QString value)
+{
+    value = value.left(256);
+    for (int i = 0; i < value.size(); ++i) {
+        const auto category = value.at(i).category();
+        if (category == QChar::Other_Control || category == QChar::Other_Format
+                || category == QChar::Separator_Line || category == QChar::Separator_Paragraph)
+            value[i] = QLatin1Char(' ');
+    }
+    return value.trimmed();
+}
+
 bool validInterface(const QString &name)
 {
     // Linux IFNAMSIZ includes the trailing NUL. Restrict command arguments
@@ -242,7 +254,7 @@ void NetworkInfo::readSimLabelAsync(int index)
             QDBusPendingReply<QVariantMap> reply = *watcher;
             if (!reply.isError()) {
                 const QVariantMap p = reply.value();
-                QString name = p.value(QStringLiteral("Name")).toString().trimmed();
+                QString name = cleanExternalText(p.value(QStringLiteral("Name")).toString());
                 if (name.isEmpty()) {
                     const QString mcc = p.value(QStringLiteral("MobileCountryCode")).toString();
                     const QString mnc = p.value(QStringLiteral("MobileNetworkCode")).toString();
@@ -267,9 +279,9 @@ void NetworkInfo::readSimLabelAsync(int index)
                 connect(sw, &QDBusPendingCallWatcher::finished, this,
                         [this, sw, sim, index, base](QDBusPendingCallWatcher *) {
                     QDBusPendingReply<QString> sr = *sw;
-                    if (!sr.isError() && !sr.value().trimmed().isEmpty() &&
+                    if (!sr.isError() && !cleanExternalText(sr.value()).isEmpty() &&
                             index < m_simLabels.size()) {
-                        m_simLabels[index] = base + QStringLiteral(" — ") + sr.value().trimmed();
+                        m_simLabels[index] = base + QStringLiteral(" — ") + cleanExternalText(sr.value());
                         emit simListChanged();
                     }
                     sw->deleteLater();
@@ -297,9 +309,9 @@ void NetworkInfo::readSimLabelAsync(int index)
         connect(watcher, &QDBusPendingCallWatcher::finished, this,
                 [this, watcher, iface, index, base](QDBusPendingCallWatcher *) {
             QDBusPendingReply<QString> reply = *watcher;
-            if (!reply.isError() && !reply.value().trimmed().isEmpty() &&
+            if (!reply.isError() && !cleanExternalText(reply.value()).isEmpty() &&
                     index < m_simLabels.size()) {
-                m_simLabels[index] = base + QStringLiteral(" — ") + reply.value().trimmed();
+                m_simLabels[index] = base + QStringLiteral(" — ") + cleanExternalText(reply.value());
                 emit simListChanged();
             }
             watcher->deleteLater();
@@ -885,7 +897,7 @@ void NetworkInfo::readRegistrationAsync()
             if (!mcc.isEmpty() && !mnc.isEmpty())
                 m_mccMnc = mcc + QStringLiteral(" / ") + mnc;
 
-            const QString name = p.value(QStringLiteral("Name")).toString().trimmed();
+            const QString name = cleanExternalText(p.value(QStringLiteral("Name")).toString());
             if (!name.isEmpty())
                 m_operatorName = name;
             else if (!mcc.isEmpty() && !mnc.isEmpty())
@@ -1032,7 +1044,7 @@ void NetworkInfo::readMobileIpAsync()
     connect(addr, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
             [this, addr](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(addr->readAllStandardOutput());
-        const QString err = QString::fromUtf8(addr->readAllStandardError()).trimmed();
+        const QString err = cleanExternalText(QString::fromUtf8(addr->readAllStandardError()));
         if (addr->succeeded(code, exitStatus)) {
             parseMobileAddresses(out);
         } else {
@@ -1124,7 +1136,7 @@ void NetworkInfo::readWifiAsync()
     connect(dev, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
             [this, dev, iw, ip, dnsTool, wpaCli](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(dev->readAllStandardOutput());
-        const QString err = QString::fromUtf8(dev->readAllStandardError()).trimmed();
+        const QString err = cleanExternalText(QString::fromUtf8(dev->readAllStandardError()));
         dev->deleteLater();
 
         if (!dev->succeeded(code, exitStatus)) {
@@ -1201,7 +1213,7 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
     connect(link, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
             [this, link, state, done](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(link->readAllStandardOutput());
-        const QString err = QString::fromUtf8(link->readAllStandardError()).trimmed();
+        const QString err = cleanExternalText(QString::fromUtf8(link->readAllStandardError()));
         if (link->succeeded(code, exitStatus)) {
             if (out.contains(QStringLiteral("Not connected"), Qt::CaseInsensitive))
                 state->disconnected = true;
@@ -1269,7 +1281,7 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
     connect(addr, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
             [this, addr, state, done](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(addr->readAllStandardOutput());
-        const QString err = QString::fromUtf8(addr->readAllStandardError()).trimmed();
+        const QString err = cleanExternalText(QString::fromUtf8(addr->readAllStandardError()));
         if (addr->succeeded(code, exitStatus))
             parseWifiAddress(out);
         else
@@ -1296,7 +1308,7 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
     connect(route, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
             [this, route, state, done](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(route->readAllStandardOutput());
-        const QString err = QString::fromUtf8(route->readAllStandardError()).trimmed();
+        const QString err = cleanExternalText(QString::fromUtf8(route->readAllStandardError()));
         if (route->succeeded(code, exitStatus))
             parseWifiRoute(out);
         else
@@ -1320,7 +1332,7 @@ void NetworkInfo::readWifiInterfaceAsync(const QString &iw, const QString &ip,
     connect(route6, static_cast<void(QProcess::*)(int,QProcess::ExitStatus)>(&QProcess::finished), this,
             [this, route6, state, done](int code, QProcess::ExitStatus exitStatus) {
         const QString out = QString::fromUtf8(route6->readAllStandardOutput());
-        const QString err = QString::fromUtf8(route6->readAllStandardError()).trimmed();
+        const QString err = cleanExternalText(QString::fromUtf8(route6->readAllStandardError()));
         if (route6->succeeded(code, exitStatus))
             parseWifiRoute6(out);
         else
@@ -1413,11 +1425,11 @@ void NetworkInfo::parseWifiLink(const QString &output)
 
     re.setPattern(QStringLiteral("Connected to\\s+([^\\s]+)"));
     m = re.match(output);
-    if (m.hasMatch()) m_wifiBssid = m.captured(1);
+    if (m.hasMatch()) m_wifiBssid = cleanExternalText(m.captured(1));
 
     re.setPattern(QStringLiteral("\\bSSID:\\s*(.+)"));
     m = re.match(output);
-    if (m.hasMatch()) m_wifiSsid = m.captured(1).trimmed();
+    if (m.hasMatch()) m_wifiSsid = cleanExternalText(m.captured(1));
 
     re.setPattern(QStringLiteral("\\bfreq:\\s*([0-9.]+)"));
     m = re.match(output);

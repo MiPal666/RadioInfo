@@ -85,6 +85,7 @@ Page {
                         }
 
                         Label {
+                            textFormat: Text.PlainText
                             id: statusLabel
                             width: parent.width - versionLabel.width
                                    - Theme.paddingMedium
@@ -95,6 +96,7 @@ Page {
                         }
 
                         Label {
+                            textFormat: Text.PlainText
                             id: versionLabel
                             anchors.verticalCenter: statusLabel.verticalCenter
                             text: qsTr("Version") + " " + appVersion
@@ -141,6 +143,7 @@ Page {
                         }
 
                         Label {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: qsTr("Mobile network")
                             color: sectionIndex === 0 ? Theme.highlightColor : Theme.primaryColor
@@ -170,6 +173,7 @@ Page {
                         }
 
                         Label {
+                            textFormat: Text.PlainText
                             anchors.centerIn: parent
                             text: qsTr("Wi-Fi")
                             color: sectionIndex === 1 ? Theme.highlightColor : Theme.primaryColor
@@ -220,7 +224,7 @@ Page {
             }
 
             DetailItem { label: qsTr("Modem"); value: networkInfo.modemPath }
-            DetailItem { label: qsTr("Operator"); value: networkInfo.operatorName }
+            PlainDetailItem { label: qsTr("Operator"); value: networkInfo.operatorName }
             DetailItem { label: "MCC / MNC"; value: networkInfo.mccMnc }
             DetailItem { label: qsTr("Technology"); value: networkInfo.technology }
             DetailItem { label: networkInfo.bandLabel; value: networkInfo.band }
@@ -253,6 +257,7 @@ Page {
             }
 
             Label {
+                textFormat: Text.PlainText
                 visible: networkInfo.mobileIpEntries.length === 0
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
@@ -270,7 +275,7 @@ Page {
             id: wifiSection
 
             DetailItem { label: qsTr("Interface"); value: networkInfo.wifiInterface }
-            DetailItem { label: "SSID"; value: networkInfo.wifiSsid }
+            PlainDetailItem { label: "SSID"; value: networkInfo.wifiSsid }
             DetailItem { label: "BSSID"; value: networkInfo.wifiBssid }
             DetailItem { label: qsTr("Wi-Fi standard"); value: networkInfo.wifiStandard }
             DetailItem { label: qsTr("Band"); value: networkInfo.wifiBand }
@@ -288,6 +293,7 @@ Page {
             DetailItem { label: "DNS"; value: networkInfo.wifiDns }
 
             Label {
+                textFormat: Text.PlainText
                 visible: networkInfo.wifiStatus !== "OK"
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin

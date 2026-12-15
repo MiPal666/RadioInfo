@@ -12,6 +12,7 @@ CoverBackground {
         spacing: Theme.paddingSmall
 
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             text: "FelisRadioInfo"
             color: Theme.highlightColor
@@ -20,6 +21,7 @@ CoverBackground {
         }
 
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             text: "SIM " + (networkInfo.selectedSim + 1) + "  " + networkInfo.operatorName
             color: Theme.primaryColor
@@ -28,6 +30,7 @@ CoverBackground {
         }
 
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             text: networkInfo.lteAnchorActive
                   ? networkInfo.technology + (networkInfo.band !== "—" ? "  LTE " + networkInfo.band : "")
@@ -38,6 +41,7 @@ CoverBackground {
         }
 
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             text: "RSRP  " + networkInfo.rsrp.split(" (")[0]
             color: Theme.secondaryColor
@@ -46,6 +50,7 @@ CoverBackground {
         }
 
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             text: "SINR  " + networkInfo.sinr.split(" (")[0]
             color: Theme.secondaryColor
@@ -59,6 +64,7 @@ CoverBackground {
         }
 
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             text: networkInfo.wifiSsid !== "—" ? qsTr("Wi-Fi") + "  " + networkInfo.wifiSsid : qsTr("Wi-Fi") + "  —"
             color: Theme.primaryColor
@@ -67,6 +73,7 @@ CoverBackground {
         }
 
         Label {
+            textFormat: Text.PlainText
             width: parent.width
             text: networkInfo.wifiRssi !== "—" ? "RSSI  " + networkInfo.wifiRssi : ""
             color: Theme.secondaryColor
@@ -77,6 +84,7 @@ CoverBackground {
     }
 
     Label {
+        textFormat: Text.PlainText
         anchors {
             right: parent.right
             bottom: parent.bottom

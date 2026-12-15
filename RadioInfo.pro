@@ -9,7 +9,7 @@ HEADERS += src/networkinfo.h src/version.h
 
 qml_root.files = qml/harbour-felisradioinfo.qml
 qml_root.path = /usr/share/$${TARGET}/qml
-qml_pages.files = qml/pages/MainPage.qml qml/pages/AboutPage.qml
+qml_pages.files = qml/pages/MainPage.qml qml/pages/AboutPage.qml qml/pages/PlainDetailItem.qml
 qml_pages.path = /usr/share/$${TARGET}/qml/pages
 qml_cover.files = qml/cover/CoverPage.qml
 qml_cover.path = /usr/share/$${TARGET}/qml/cover
@@ -20,3 +20,7 @@ SAILFISHAPP_ICONS = 86x86 108x108 128x128 172x172
 
 TRANSLATIONS += translations/harbour-felisradioinfo-cs.ts
 DISTFILES += harbour-felisradioinfo.desktop rpm/harbour-felisradioinfo.spec README.md LICENSE CHANGELOG.md translations/harbour-felisradioinfo-en.ts
+
+# Preserve SDK flags; add explicit hardening for the native executable.
+QMAKE_CXXFLAGS += -fstack-protector-strong -fPIE
+QMAKE_LFLAGS += -pie -Wl,-z,relro,-z,now,-z,noexecstack
