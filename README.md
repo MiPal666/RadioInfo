@@ -102,6 +102,12 @@ The RPM declares `Provides` and `Obsoletes` for the previous `harbour-radioinfo`
 package to support migration through an RPM upgrade transaction. Close the
 running application before upgrading. The GitHub repository remains `RadioInfo`.
 
+## Install via Harpoon
+
+Open [Harpoon](https://github.com/JuhaniLehtimaeki/Harpoon), choose **Scan QR code** and scan the code below to add the application and receive future updates from GitHub Releases. Alternatively, add the [repository URL](https://github.com/MiPal666/RadioInfo) manually.
+
+<img src="docs/harpoon-qr.svg" alt="Harpoon QR code for RadioInfo" width="222">
+
 ## Build
 
 With the Sailfish SDK configured for a suitable target:
